@@ -265,4 +265,5 @@ Topshiriqda talab qilinmagan, lekin loyihani kuchaytiradigan narsalar:
    fayl yuklash imkonini beradi.
 4. **Qidiruv va kategoriyalar.** Mahsulotlar soni 20 dan oshsa kerak bo‘ladi.
 #   o n l i n e - d o k o n  
+ #   o n l i n e - d o k o n 2  
  
