@@ -1,269 +1,198 @@
-# Onlayn do‘kon
+# Online Do'kon 🛒
 
-React + Vite, Supabase va shadcn/ui asosida qurilgan onlayn do‘kon.
+Vite + React + TypeScript + Tailwind + **shadcn/ui** asosida qurilgan onlayn do'kon.
+Autentifikatsiya va ma'lumotlar bazasi — **Supabase**. Savatcha — **React Context API + localStorage**.
 
-| Sahifa | Manzil | Kim ko‘ra oladi |
+---
+
+## Admin kirish (login / parol)
+
+| | Email | Parol |
 |---|---|---|
-| Homepage | `/` | hamma |
-| Product Page | `/product/:id` | hamma |
-| Cart Page | `/cart` | hamma |
-| Login Page | `/login` | hamma |
-| Success Page | `/success` | hamma |
-| Admin dashboard | `/admin` | **faqat login qilganlar** |
+| **Haqiqiy admin** (Supabase) | `okeyo7016@gmail.com` | `Nuri344xan` |
+| **Demo admin** (`.env` bo'sh bo'lsa) | `admin@shop.uz` | `admin123` |
 
-Savatcha Context API orqali boshqariladi va `localStorage`ga saqlanadi —
-sahifa yangilansa ham yo‘qolmaydi.
+> Haqiqiy admin: shu email/parol bilan saytdan ro'yxatdan o'ting, keyin Supabase SQL Editor'da:
+> `update public.profiles set role='admin' where email='okeyo7016@gmail.com';`
+> (Batafsil — 2-bo'lim.)
 
 ---
 
-## 1. Supabase loyihasini tayyorlash
+## Rollar
 
-**a) Loyiha yarating.** [supabase.com](https://supabase.com) → *New project*.
-Region sifatida Frankfurt yoki Londonni tanlang — O‘zbekistondan eng tez
-ishlaydigani shular.
+| Rol | Kim | Huquqlar |
+|---|---|---|
+| **admin** | Faqat **1 kishi** (SQL orqali tayinlanadi, DB darajasida cheklangan) | Mahsulot qo'shish/tahrirlash + **sotuvchilarni boshqarish** |
+| **seller** (sotuvchi) | Admin panel orqali admin tayinlaydi | Mahsulot qo'shish/tahrirlash |
+| **customer** (mijoz) | Saytdan **o'zi ro'yxatdan o'tadi** | Faqat xarid qilish |
 
-**b) Jadvalni yarating.** Chap menyudan **SQL Editor** → *New query* →
-`supabase/schema.sql` faylini to‘liq nusxalab qo‘ying → **Run**.
-
-Bu buyruq `products` jadvalini, xavfsizlik qoidalarini va 6 ta namuna
-mahsulotni yaratadi.
-
-**c) Admin hisobini yarating.** **Authentication** → **Users** →
-*Add user* → *Create new user*:
-
-```
-Email:    admin@dokon.uz          (o‘z emailingizni yozing)
-Password: ...                      (kamida 6 ta belgi)
-```
-
-☑️ **Auto Confirm User** katagini albatta belgilang. Aks holda Supabase
-tasdiqlash xati yuboradi va siz tizimga kira olmaysiz.
-
-> Xohlasangiz, admin qo‘shmasdan ham saytdagi **Kirish → Ro‘yxatdan o‘ting**
-> formasi orqali hisob yaratishingiz mumkin. Buning uchun **Authentication →
-> Sign In / Providers → Email** bo‘limida *Confirm email* ni o‘chirib qo‘ying.
-
-**d) Kalitlarni oling.** **Project Settings** → **API**:
-
-| Supabase’dagi nomi | `.env` dagi nomi |
-|---|---|
-| Project URL | `VITE_SUPABASE_URL` |
-| `anon` `public` | `VITE_SUPABASE_ANON_KEY` |
-
-> `service_role` kalitini hech qachon frontendga qo‘ymang. U barcha xavfsizlik
-> qoidalarini chetlab o‘tadi va brauzerdan ko‘rinib turadi.
+Yangi ro'yxatdan o'tган har kim avtomatik **customer** bo'ladi.
 
 ---
 
-## 2. Kompyuterda ishga tushirish
+## Sahifalar
 
-[Node.js 20+](https://nodejs.org/) kerak.
+| Sahifa | Yo'l | Tavsif |
+|---|---|---|
+| Homepage | `/` | Barcha mahsulotlar karta ko'rinishida (nom, narx, rasm) |
+| Product Page | `/product/:id` | Mahsulot nomi, rasmi, narxi, to'liq tavsifi + "Savatchaga qo'shish" |
+| Cart Page | `/cart` | Savatcha, umumiy narx, "Sotib olish" |
+| Login | `/login` | Email + parol |
+| Register | `/register` | Email + parol + parol tasdig'i (kod/OTP yo'q) |
+| Success | `/success` | "Tabriklaymiz! Sizning buyurtmangiz..." (faqat login qilinganlar) |
+| Admin panel | `/admin` | Mahsulot qo'shish (admin + sotuvchi) · Sotuvchilar boshqaruvi (faqat admin) |
+
+**Himoya:**
+- `/admin` — faqat `admin` yoki `seller` (aks holda "Ruxsat yo'q")
+- Sotuvchilar bo'limi — faqat `admin`
+- `/success` — faqat login qilinganlar
+- Login qilmagan foydalanuvchi savatchada "Sotib olish"ни bossa → `/login`
+- DB (RLS): mahsulot yozish faqat `admin`/`seller`, o'qish — hammaga
+
+### DEMO REJIM
+`.env` bo'sh bo'lsa, sayt localStorage bilan ishlaydi (Supabase'siz sinash uchun).
+Demo admin: `admin@shop.uz` / `admin123`. Demo sotuvchilar ham qo'llab-quvvatlanadi.
+
+---
+
+## 1. Lokal ishga tushirish
 
 ```bash
 npm install
-
-cp .env.example .env      # Windows: copy .env.example .env
-# .env faylini oching va kalitlaringizni yozing
-
-npm run dev
+cp .env.example .env      # .env ichini Supabase kalitlari bilan to'ldiring
+npm run dev               # http://localhost:5173
 ```
 
-Sayt ochiladi: <http://localhost:5173>
+Build: `npm run build` · Preview: `npm run preview`
 
 ---
 
-## 3. GitHub’ga yuklash
+## 2. Supabase'ni sozlash
+
+1. **supabase.com** → **New project** → parol va region tanlang.
+2. **Project Settings → API** → nusxa oling:
+   - `Project URL` → `VITE_SUPABASE_URL`
+   - `anon`/`publishable` key → `VITE_SUPABASE_ANON_KEY`
+3. Loyiha ildizida `.env`:
+   ```env
+   VITE_SUPABASE_URL=https://xxxx.supabase.co
+   VITE_SUPABASE_ANON_KEY=sb_publishable_xxx
+   ```
+4. **SQL Editor → New query** → [`supabase/schema.sql`](supabase/schema.sql) ni to'liq qo'ying → **Run**.
+   Bu `products` + `profiles` jadvallari, trigger, `is_admin()`/`is_staff()` funksiyalari va
+   RLS siyosatlarini yaratadi.
+5. **Authentication → Sign In / Providers → Email** → **"Confirm email"** ni **o'chiring**
+   (ro'yxatdan o'tishda email tasdiqlash so'ralmasligi uchun).
+6. **Adminни tayinlang:** shu email bilan saytdan ro'yxatdan o'ting, so'ng SQL Editor'da:
+   ```sql
+   update public.profiles set role = 'admin'
+   where email = 'okeyo7016@gmail.com';
+   ```
+   Tekshirish: `select email, role from public.profiles order by role;`
+
+> `service_role` kaliti frontendда **ishlatilmaydi** va Git'ga yuklanmaydi. Faqat public
+> (anon/publishable) kalit ishlatiladi — yozishни RLS + `is_staff()` himoya qiladi.
+
+### Sotuvchi qo'shish
+1. Sotuvchi bo'ladigan odam saytdan oddiy ro'yxatdan o'tadi (customer bo'ladi).
+2. Admin **/admin → "Sotuvchilar"** bo'limida uning emailini kiritadi → "Sotuvchi qilish".
+3. (Yoki qo'lda: `update public.profiles set role='seller' where email='...';`)
+
+---
+
+## 3. Ma'lumotlar bazasi tuzilishi
+
+### `products`
+| Ustun | Tur | Izoh |
+|---|---|---|
+| `id` | `uuid` | PK, `gen_random_uuid()` |
+| `name` | `text` | NOT NULL |
+| `price` | `numeric` | `>= 0`, NOT NULL |
+| `image_url` | `text` | NOT NULL |
+| `description` | `text` | NOT NULL |
+| `created_at` | `timestamptz` | `now()` |
+
+### `profiles`  (har bir `auth.users` uchun 1 qator)
+| Ustun | Tur | Izoh |
+|---|---|---|
+| `id` | `uuid` | PK → `auth.users(id)` on delete cascade |
+| `email` | `text` | |
+| `role` | `text` | `admin` \| `seller` \| `customer` (default `customer`) |
+| `created_at` | `timestamptz` | `now()` |
+
+- **Trigger** `on_auth_user_created` — signup'да avtomatik `profiles` qatori (`customer`).
+- **Unique index** `profiles_single_admin` — DB darajasida faqat **1 ta** `admin`.
+- **RLS** `profiles`: har kim o'zini ko'radi; admin hammani ko'radi; faqat admin `role`ни
+  o'zgartiradi va API orqali hech qachon `admin` qila olmaydi.
+- **RLS** `products`: `select` — hammaga; `insert/update/delete` — `is_staff()` (admin/seller).
+
+To'liq SQL — [`supabase/schema.sql`](supabase/schema.sql).
+
+---
+
+## 4. GitHub'ga yuklash
 
 ```bash
 git init
 git add .
-git commit -m "Onlayn do'kon: React + Supabase + shadcn/ui"
+git commit -m "Online do'kon"
 git branch -M main
-git remote add origin https://github.com/FOYDALANUVCHI/onlayn-dokon.git
+git remote add origin https://github.com/<foydalanuvchi>/online-dokon.git
 git push -u origin main
 ```
 
-`.env` fayli `.gitignore` ichida — kalitlaringiz GitHub’ga tushmaydi.
-Buni `git status` bilan tekshirib ko‘ring: ro‘yxatda `.env` ko‘rinmasligi kerak.
+`.gitignore` `node_modules`, `dist`, `.env` ni chiqarib tashlaydi.
 
 ---
 
-## 4. Vercel’ga joylash
+## 5. Vercel'ga deploy
 
-1. [vercel.com](https://vercel.com) → **Add New** → **Project** → GitHub
-   repozitoriyangizni tanlang.
-2. Vercel Vite’ni o‘zi tanib oladi. Sozlamalarni o‘zgartirish shart emas:
-   - Framework Preset: `Vite`
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-3. **Environment Variables** bo‘limiga ikkita o‘zgaruvchini qo‘shing:
-
+1. **vercel.com** → **Add New → Project** → repozitoriyni **Import**.
+2. Framework: **Vite** (avtomatik). Build: `npm run build`, Output: `dist`.
+3. **Environment Variables** (Production/Preview/Development):
    | Name | Value |
    |---|---|
    | `VITE_SUPABASE_URL` | `https://xxxx.supabase.co` |
-   | `VITE_SUPABASE_ANON_KEY` | `eyJhbGciOi...` |
+   | `VITE_SUPABASE_ANON_KEY` | `sb_publishable_xxx` |
+4. **Deploy**. Har `git push` avtomatik qayta deploy qiladi.
+5. Supabase → **Authentication → URL Configuration → Site URL** ga Vercel domenини qo'shing.
 
-4. **Deploy**.
-
-> ⚠️ Eng ko‘p uchraydigan xato: `.env` faylini Vercel’ga qo‘shishni unutish.
-> U holda sayt ochiladi-yu, lekin oq ekran ko‘rsatadi. Brauzerda F12 → Console
-> ochsangiz, `VITE_SUPABASE_URL topilmadi` degan xabar turadi.
-
-`vercel.json` fayli allaqachon qo‘shilgan. U bo‘lmasa, `/product/123` kabi
-manzilni to‘g‘ridan-to‘g‘ri ochganda Vercel 404 qaytaradi — chunki bu React
-Router ichidagi manzil, serverda bunday fayl yo‘q.
+[`vercel.json`](vercel.json) SPA rewrite'ни ta'minlaydi (`/product/123` to'g'ridan-to'g'ri ochilganда 404 bermaydi).
 
 ---
 
-## 5. Ma’lumotlar bazasi tuzilishi
+## 6. Topshiriladigan ishlar
 
-### `products` jadvali
-
-| Ustun | Turi | Izoh |
-|---|---|---|
-| `id` | `uuid` | Asosiy kalit, `gen_random_uuid()` bilan avtomatik |
-| `name` | `text` | Mahsulot nomi, bo‘sh bo‘lishi mumkin emas |
-| `price` | `numeric(12,2)` | Narxi so‘mda, manfiy bo‘lishi mumkin emas |
-| `image_url` | `text` | Rasm havolasi |
-| `description` | `text` | To‘liq tavsif |
-| `created_at` | `timestamptz` | Qo‘shilgan vaqti, `now()` bilan avtomatik |
-
-Narx uchun `float` emas, `numeric` ishlatilgan. `float` da `0.1 + 0.2`
-aniq `0.3` bermaydi va vaqt o‘tishi bilan narxlar siljib ketadi.
-
-### Xavfsizlik qoidalari (RLS)
-
-| Amal | Kimga ruxsat |
-|---|---|
-| `select` | `anon`, `authenticated` — do‘konni ko‘rish uchun login shart emas |
-| `insert` | faqat `authenticated` |
-| `update` | faqat `authenticated` |
-| `delete` | faqat `authenticated` |
-
-RLS yoqilmasa, `anon` kaliti bilan istalgan odam mahsulotlaringizni o‘chirib
-yuborishi mumkin edi. Admin panelidagi himoya faqat frontendda — asosiy
-himoya shu qoidalar.
-
-### Foydalanuvchilar
-
-Alohida jadval yaratilmagan. Supabase’ning o‘zida `auth.users` jadvali bor va
-autentifikatsiya to‘liq shu orqali ishlaydi.
+- [ ] **GitHub havolasi**
+- [ ] **Vercel havolasi**
+- [ ] **Admin email + parol** — yuqoridagi "Admin kirish" jadvali
+- [ ] **Jadval strukturasi** — 3-bo'lim + [`supabase/schema.sql`](supabase/schema.sql)
+- [ ] **Skrinshotlar** — Homepage, Product Page, Cart Page, Admin Dashboard, Success Page
 
 ---
 
-## 6. Loyiha tuzilishi
+## Loyiha tuzilishi
 
 ```
 src/
-  context/
-    AuthContext.tsx     Supabase auth: kirish, chiqish, sessiyani kuzatish
-    CartContext.tsx     Savatcha: Context API + localStorage
-  components/
-    ui/                 shadcn/ui komponentlari
-    Header.tsx          Navigatsiya va savatchadagi mahsulotlar soni
-    Layout.tsx          Har bir sahifadagi umumiy ramka
-    ProductCard.tsx     Bosh sahifadagi mahsulot kartasi
-    ProtectedRoute.tsx  /admin ni himoyalaydi
-  pages/
-    HomePage.tsx        Mahsulotlar ro‘yxati
-    ProductPage.tsx     Bitta mahsulot + savatchaga qo‘shish
-    CartPage.tsx        Savatcha, umumiy narx, sotib olish
-    LoginPage.tsx       Kirish va ro‘yxatdan o‘tish
-    SuccessPage.tsx     Xarid tugagani haqidagi xabar
-    AdminPage.tsx       Mahsulot qo‘shish formasi
-  lib/
-    supabase.ts         Supabase ulanishi
-    format.ts           Narxni "1 290 000 so‘m" ko‘rinishida yozish
-supabase/
-  schema.sql            Jadval, RLS qoidalari va namuna mahsulotlar
-screenshots/            Topshiriq uchun skrinshotlar
+├── components/
+│   ├── ui/                 # shadcn: button, card, input, label, textarea, badge, separator, skeleton
+│   ├── Navbar.tsx
+│   ├── ProductCard.tsx
+│   └── ProtectedRoute.tsx  # requireStaff / requireAdmin
+├── context/
+│   ├── AuthContext.tsx     # user, role, isAdmin, isStaff (+ demo fallback)
+│   └── CartContext.tsx     # savatcha, localStorage
+├── lib/
+│   ├── supabase.ts         # klient + isDemo
+│   ├── api.ts              # getProducts / getProduct / addProduct
+│   ├── sellers.ts          # getSellers / addSellerByEmail / removeSeller
+│   └── utils.ts            # cn(), formatPrice()
+├── pages/
+│   ├── HomePage.tsx  ProductPage.tsx  CartPage.tsx
+│   ├── LoginPage.tsx  RegisterPage.tsx  SuccessPage.tsx
+│   └── AdminDashboard.tsx  # mahsulot formasi + Sotuvchilar boshqaruvi
+├── App.tsx
+└── main.tsx
+supabase/schema.sql
 ```
-
-Dizaynni o‘zgartirmoqchi bo‘lsangiz, `src/index.css` dagi rang
-o‘zgaruvchilaridan boshlang. Butun sayt shulardan rang oladi.
-
----
-
-## 7. Sotib olish jarayoni qanday ishlaydi
-
-Topshiriq sharti:
-
-> Agar foydalanuvchi login qilmagan bo‘lsa, Login Page sahifasiga o‘tadi.
-> Agar foydalanuvchi login qilgan bo‘lsa, Success Page sahifasiga kiradi.
-
-Amalda bu shunday bajarilgan:
-
-```
-Savatcha → "Sotib olish"
-   │
-   ├── login qilmagan → /login → kirgandan keyin /cart ga qaytadi
-   │                             va xarid avtomatik yakunlanadi → /success
-   │
-   └── login qilgan   → /success
-```
-
-Login’dan keyin to‘g‘ridan-to‘g‘ri `/success` ga yuborilmaydi. Agar shunday
-qilinsa, savatcha tozalanmay qolar va Success sahifasi buyurtma ro‘yxatini
-ko‘rsata olmas edi — shuning uchun ikkala yo‘l ham bitta funksiyaga
-(`completePurchase`) olib boradi.
-
----
-
-## 8. Topshiriladigan ishlar
-
-| Talab | Holati |
-|---|---|
-| GitHub havolasi | 3-bo‘limdan keyin oling |
-| Vercel havolasi | 4-bo‘limdan keyin oling |
-| Admin email va paroli | 1c-bo‘limda o‘zingiz yaratasiz |
-| Jadval strukturasi | `supabase/schema.sql` + 5-bo‘lim |
-| Skrinshotlar | `screenshots/` papkasida |
-
-`screenshots/` papkasidagi rasmlar shu loyihaning ishlayotgan holatidan
-olingan. Vercel’ga joylab bo‘lganingizdan keyin ularni o‘z saytingizdan
-qayta olganingiz ma’qul — u holda skrinshotda o‘z mahsulotlaringiz va o‘z
-manzilingiz ko‘rinadi.
-
----
-
-## 9. Xatolar va yechimlari
-
-**Oq ekran, konsolda `VITE_SUPABASE_URL topilmadi`**
-`.env` fayli yaratilmagan yoki Vercel’da o‘zgaruvchilar qo‘shilmagan.
-Vercel’da o‘zgaruvchi qo‘shgandan keyin loyihani **qayta deploy qiling** —
-eski build eski qiymatlar bilan qurilgan.
-
-**Mahsulotlar ko‘rinmayapti, lekin xato ham yo‘q**
-`schema.sql` ishga tushirilmagan bo‘lishi mumkin. Supabase → **Table Editor**
-da `products` jadvali va uning ichidagi qatorlarni tekshiring.
-
-**Login qilaman, lekin "Email not confirmed" chiqadi**
-Foydalanuvchi tasdiqlanmagan. Supabase → Authentication → Users → o‘sha
-foydalanuvchi → *Confirm email*. Yoki yangi foydalanuvchini **Auto Confirm
-User** belgisi bilan yarating.
-
-**Admin panelda "new row violates row-level security policy"**
-Sessiya tugagan. Saytdan chiqib, qaytadan kiring. Agar takrorlansa,
-`schema.sql` dagi `insert` qoidasi yaratilganini tekshiring.
-
-**`/product/...` manzilini to‘g‘ridan-to‘g‘ri ochsam 404**
-`vercel.json` fayli repozitoriyada yo‘q yoki deploy’ga tushmagan.
-
----
-
-## Keyingi qadamlar
-
-Topshiriqda talab qilinmagan, lekin loyihani kuchaytiradigan narsalar:
-
-1. **Buyurtmalarni saqlash.** Hozir "Sotib olish" hech qayerga yozilmaydi.
-   `supabase/schema.sql` oxirida tayyor `orders` va `order_items` jadvallari
-   izohga olingan holda turibdi.
-2. **Alohida admin roli.** Hozir topshiriq shartiga ko‘ra har qanday login
-   qilgan foydalanuvchi admin panelga kira oladi. Haqiqiy do‘konda `profiles`
-   jadvali va `is_admin` ustuni kerak bo‘ladi.
-3. **Rasmni yuklash.** Hozir rasm URL orqali kiritiladi. Supabase Storage
-   fayl yuklash imkonini beradi.
-4. **Qidiruv va kategoriyalar.** Mahsulotlar soni 20 dan oshsa kerak bo‘ladi.
-#   o n l i n e - d o k o n  
- #   o n l i n e - d o k o n 2  
- 
